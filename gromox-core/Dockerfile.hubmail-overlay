@@ -87,3 +87,24 @@ RUN set -eux; \
     # Guard: the build fails if "Gromox services" survives anywhere it matters.
     ! getent passwd gromox | grep -q 'Gromox services'; \
     ! grep -q 'Gromox services' /usr/lib/sysusers.d/system-user-gromox.conf
+
+# ── Overlay 3: PHP security patch ─────────────────────────────────────────────
+# grommunio-web is served by php-fpm (php8, openSUSE Leap 16). The base image
+# above shipped php8 8.4.24; openSUSE advisory 2026-22045-1 (php8 8.4.26) fixes
+# 10 CVEs incl. CVE-2026-91765 (unauth SoapServer crash, CVSS 7.5),
+# CVE-2026-91766 (Authorization/Cookie leak on cross-host HTTP-stream redirects)
+# and a PHP-FPM listen.allowed_clients IPv6 ACL bypass. Patch the whole php8
+# stack forward to the current Leap 16 release WITHOUT rebuilding the
+# gromox/grommunio base (keeps those versions byte-identical to the tested base).
+# Bump PHP_SECURITY_REFRESH to force this layer to rebuild for a future patch.
+ARG PHP_SECURITY_REFRESH=20261022
+RUN set -eux; \
+    zypper --non-interactive --gpg-auto-import-keys refresh; \
+    zypper --non-interactive update -y 'php8*'; \
+    zypper clean -a; \
+    php -v; \
+    rpm -q php8 php8-fpm; \
+    # Guard: fail the build if PHP did not reach the fixed release.
+    php -r 'exit(version_compare(PHP_VERSION, "8.4.26", ">=") ? 0 : 1);'; \
+    # Record the patched php version alongside the existing package record.
+    mkdir -p /etc/hubmail; php -v | head -1 > /etc/hubmail/php.version
