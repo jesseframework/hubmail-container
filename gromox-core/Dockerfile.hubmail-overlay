@@ -27,12 +27,19 @@
 #          manifests/hubmail-staging/20-core.yaml (Argo app "hubmail-staging").
 #
 # ── BASE ─────────────────────────────────────────────────────────────────────
-# auth-sec-20261011d: stock grommunio + the HubMail admin-API fork that carries
-# the 2FA / login-security / forced-password-change work. IMPORTANT: its
-# admin-WEB bundle is PLAIN STOCK — the DNS Setup page was dropped here. That is
-# the regression Overlay 1 repairs. (All the 2FA/login features live in the
-# admin-API + other components, NOT in admin-web, so replacing the admin-web
-# bundle below loses nothing.)
+# base-202612231228-o365fix: stock grommunio + the HubMail admin-API fork. This
+# specific base was built from branch feat/office365-multitenant on 2026-12-23,
+# before its 3 follow-up commits (OpenAPI route registration + the two
+# env-config fallbacks) merged to admin-api master via PR #3. admin-api master
+# now carries them, so a future base rebuild can use the default master
+# (HUBMAIL_ADMIN_API_REF=master) and will be content-equivalent to this digest.
+# It carries the 2FA / login-security / forced-password-change work AND the
+# Office365 multi-tenant mailbox-sync backend (orm/office365, the office365
+# endpoints registered in res/openapi.yaml, and the o365sync worker supervisor).
+# IMPORTANT: its admin-WEB bundle is still the stock packaged build — the DNS
+# Setup page is dropped there. That is the regression Overlay 1 repairs. (All
+# the admin-API features live in the admin-API + other components, NOT in
+# admin-web, so replacing the admin-web bundle below loses nothing.)
 # admin-web source-built image, declared as a named build stage. COPY --from
 # cannot expand a bare ARG, so we pin the image here instead. Override with
 # --build-arg ADMIN_WEB=ghcr.io/jesseframework/hubmail-admin-web@sha256:… for a
@@ -40,7 +47,7 @@
 ARG ADMIN_WEB=ghcr.io/jesseframework/hubmail-admin-web:prod
 FROM ${ADMIN_WEB} AS adminweb
 
-FROM ghcr.io/jesseframework/hubmail-core@sha256:d110cc77c652ab705c2a9385c1307abf9af7b2bbecbf3af4b55a3f6bfcfdb91b
+FROM ghcr.io/jesseframework/hubmail-core@sha256:642957257712870a356f05a951653ea3b7e7f9f0a9a1ba772d48f0c242feb53d
 
 # ── Overlay 1: admin-web (DNS Setup page + 2FA tab), built FROM SOURCE ────────
 # admin-web is now a committed, CICD-built repo — no more hand-made bundles:
