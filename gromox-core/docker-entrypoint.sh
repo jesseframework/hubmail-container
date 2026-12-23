@@ -157,7 +157,7 @@ fi
 ROLE="${HUBMAIL_ROLE:-all}"
 if [ "$ROLE" != "all" ]; then
   case "$ROLE" in
-    web)   KEEP="crond redis saslauthd nginx php-fpm gromox-http grommunio-admin-api gromox-zcore gromox-imap gromox-pop3 grommunio-chat" ;;
+    web)   KEEP="crond redis saslauthd nginx php-fpm gromox-http grommunio-admin-api gromox-zcore gromox-imap gromox-pop3 grommunio-chat o365sync" ;;
     store) KEEP="crond gromox-istore gromox-midb gromox-event gromox-timer" ;;
     mx)    KEEP="crond saslauthd postfix gromox-delivery-queue gromox-delivery grommunio-antispam" ;;
     *)     echo "FATAL: unknown HUBMAIL_ROLE=$ROLE" >&2; exit 1 ;;
