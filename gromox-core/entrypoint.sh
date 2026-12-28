@@ -194,9 +194,23 @@ chown gromox:gromox /etc/grommunio-common/ssl/*
 # Make the folder writable for grodav
 chown grodav:grodav /var/lib/grommunio-dav
 
-# Ensure gromox owns the user mailbox tree
-chown -R gromox:gromox /var/lib/gromox/user
-chmod -R 0770 /var/lib/gromox/user
+# Ensure gromox owns the user mailbox tree.
+# This recursive chown/chmod re-walks the WHOLE store on every boot. On large mailboxes
+# (100k+ files, e.g. after O365 backfills) that walk takes many minutes on networked
+# storage and can outrun the container's startup probe -> SIGKILL mid-sweep -> re-sweep
+# on restart -> crash loop. New mail files are created by gromox-owned daemons, so once the
+# tree is correctly owned it stays that way; gate the full sweep behind a marker on the
+# persistent volume so it runs once (first boot / after a restore) and is skipped thereafter.
+# Set FORCE_OWNERSHIP_SWEEP=1 to force a re-sweep (e.g. after a restore with wrong ownership).
+OWN_MARKER="/var/lib/gromox/.hubmail-usertree-owned"
+if [ "${FORCE_OWNERSHIP_SWEEP:-0}" = "1" ] || [ ! -e "${OWN_MARKER}" ]; then
+  echo "entrypoint: sweeping ownership/permissions of /var/lib/gromox/user (one-time or forced)"
+  chown -R gromox:gromox /var/lib/gromox/user
+  chmod -R 0770 /var/lib/gromox/user
+  : > "${OWN_MARKER}" 2>/dev/null && chown gromox:gromox "${OWN_MARKER}" 2>/dev/null || true
+else
+  echo "entrypoint: ownership marker present, skipping recursive chown/chmod of /var/lib/gromox/user"
+fi
 
 # Create gromox.cfg
 touch /etc/gromox/gromox.cfg
