@@ -64,8 +64,8 @@ jobs:
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          username: jesseframework
+          password: ${{ secrets.GHCR_PAT }}
 
       - name: Push
         if: github.event_name != 'pull_request'
